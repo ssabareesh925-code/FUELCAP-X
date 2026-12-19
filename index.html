@@ -1,0 +1,784 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080c12">
+<title>FUELCAP X | Fuel Flow Simulation</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg:#080c12;
+  --panel:#101823;
+  --panel2:#141f2c;
+  --line:#243344;
+  --text:#edf3f8;
+  --muted:#8494a6;
+  --orange:#ff8a32;
+  --cyan:#45d9e8;
+  --green:#55d69a;
+  --red:#ff6474;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse at 80% 0%,#172b3b 0%,transparent 40%),
+    var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+}
+header{
+  min-height:76px;
+  padding:17px 5%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--line);
+  background:#080c12eF;
+  position:sticky;
+  top:0;
+  z-index:10;
+  backdrop-filter:blur(15px);
+}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+  width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(145deg,#ffad5b,#d95119);
+  display:grid;place-items:center;
+  color:#17100a;font-size:22px;font-weight:900;
+}
+.brand-name{
+  font-family:"Barlow Condensed",sans-serif;
+  font-size:25px;font-weight:800;letter-spacing:2px;
+}
+.brand-name span{color:var(--orange)}
+.header-right{
+  display:flex;align-items:center;gap:10px;
+  color:var(--muted);font-size:11px;letter-spacing:1.5px;
+}
+.status-dot{
+  width:8px;height:8px;background:var(--green);
+  border-radius:50%;box-shadow:0 0 12px var(--green);
+}
+main{max-width:1450px;margin:auto;padding:35px 5% 60px}
+.hero{
+  display:flex;justify-content:space-between;align-items:end;
+  gap:20px;margin-bottom:28px;
+}
+.eyebrow{
+  color:var(--orange);font-size:11px;font-weight:800;
+  letter-spacing:3px;text-transform:uppercase;
+}
+h1{
+  font-family:"Barlow Condensed",sans-serif;
+  font-size:clamp(42px,6vw,70px);
+  line-height:.95;margin:10px 0;
+  letter-spacing:1px;
+}
+h1 span{color:var(--orange)}
+.subtitle{color:var(--muted);font-size:13px;line-height:1.7}
+.unit-tag{
+  border:1px solid #63452f;background:#24190f;
+  padding:12px 15px;border-radius:8px;
+  color:#ffb16d;font-size:11px;font-weight:800;
+  letter-spacing:1px;white-space:nowrap;
+}
+.grid{
+  display:grid;
+  grid-template-columns:1.15fr .85fr;
+  gap:18px;
+}
+.panel{
+  background:linear-gradient(145deg,#121d29,#0d141e);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:22px;
+  min-width:0;
+  box-shadow:0 12px 35px #0003;
+}
+.panel-title{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;margin-bottom:20px;
+}
+.panel-title h2{
+  margin:0;font-size:13px;letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+.small-label{font-size:10px;color:var(--muted);letter-spacing:1px}
+.tank-stage{
+  min-height:335px;
+  display:flex;align-items:center;justify-content:center;
+  gap:35px;padding:15px 5px;
+  background:
+    radial-gradient(ellipse at center,#1c3040 0%,transparent 70%);
+}
+.tank-wrap{position:relative;padding:0 18px}
+.tank{
+  width:165px;height:270px;
+  border:4px solid #8295a5;
+  border-radius:28px 28px 16px 16px;
+  position:relative;overflow:hidden;
+  background:linear-gradient(90deg,#1b2b3a,#263b4c 50%,#142331);
+  box-shadow:inset 8px 0 15px #0005,0 0 35px #45d9e822;
+}
+.tank:before{
+  content:"";position:absolute;top:-10px;left:20px;right:20px;
+  height:18px;border:3px solid #8295a5;border-radius:50%;
+  z-index:3;
+}
+.tank:after{
+  content:"";position:absolute;bottom:-3px;left:0;right:0;
+  height:8px;background:#8295a5;opacity:.4;
+}
+.fuel{
+  position:absolute;bottom:0;left:0;right:0;height:65%;
+  background:linear-gradient(180deg,#ffb15b,#f17825 60%,#a94113);
+  transition:height .25s linear;
+  box-shadow:inset 0 8px 15px #fff3;
+}
+.fuel:before{
+  content:"";position:absolute;top:-5px;left:-10%;width:120%;
+  height:12px;border-radius:50%;
+  background:#ffc17a;opacity:.8;
+}
+.tank-markings{
+  position:absolute;inset:0;z-index:2;
+  display:flex;flex-direction:column;justify-content:space-around;
+  padding:15px 8px;pointer-events:none;
+}
+.mark{
+  display:flex;align-items:center;gap:5px;
+  color:#ffffffb0;font:10px "DM Mono",monospace;
+}
+.mark:before{content:"";width:12px;height:1px;background:#ffffff88}
+.tank-reading{
+  position:absolute;inset:0;z-index:4;
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;text-shadow:0 2px 8px #000;
+}
+.tank-reading strong{font:700 27px "DM Mono",monospace}
+.tank-reading span{font-size:9px;letter-spacing:2px;color:#fffbd0}
+.tank-side{
+  display:flex;flex-direction:column;gap:27px;
+}
+.side-stat small{
+  color:var(--muted);font-size:9px;letter-spacing:1.5px;
+  display:block;margin-bottom:7px;
+}
+.side-stat strong{font:600 20px "DM Mono",monospace}
+.side-stat .orange{color:var(--orange)}
+.side-stat .cyan{color:var(--cyan)}
+.flow-indicator{
+  display:flex;align-items:center;gap:8px;
+  color:var(--cyan);font-size:10px;letter-spacing:1px;
+}
+.flow-indicator .arrow{font-size:19px}
+.metrics{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:12px;margin-top:18px;
+}
+.metric{
+  padding:15px;border:1px solid var(--line);
+  background:#0b121b;border-radius:10px;
+}
+.metric small{
+  color:var(--muted);font-size:9px;letter-spacing:1px;
+  display:block;margin-bottom:10px;
+}
+.metric strong{font:600 20px "DM Mono",monospace}
+.metric .unit{font-size:10px;color:var(--muted)}
+.controls{display:grid;gap:20px}
+.control label{
+  display:flex;justify-content:space-between;gap:12px;
+  font-size:12px;font-weight:600;margin-bottom:11px;
+}
+.control output{font:12px "DM Mono",monospace;color:var(--orange)}
+input[type=range]{
+  width:100%;accent-color:var(--orange);cursor:pointer;
+}
+.range-scale{
+  display:flex;justify-content:space-between;
+  color:#637487;font-size:9px;margin-top:5px;
+}
+.button-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:5px}
+button{
+  border:1px solid var(--line);border-radius:8px;
+  padding:12px 17px;background:#1a2837;color:var(--text);
+  font-weight:700;font-size:11px;letter-spacing:1px;
+  cursor:pointer;transition:.2s;
+}
+button:hover{transform:translateY(-2px);border-color:var(--orange)}
+button.primary{
+  background:linear-gradient(120deg,#ff9b49,#e76520);
+  color:#1a1008;border:0;flex:1;
+}
+button.danger{color:#ff8b8b}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.graph-panel{margin-top:18px}
+canvas{
+  display:block;width:100%;height:250px;
+  background:#0a111a;border:1px solid var(--line);
+  border-radius:10px;
+}
+.legend{
+  display:flex;gap:18px;flex-wrap:wrap;
+  margin-top:12px;font-size:10px;color:var(--muted);
+}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.formula-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  margin-top:18px;
+}
+.formula{
+  background:#0b131d;border:1px solid var(--line);
+  border-radius:10px;padding:17px;
+}
+.formula h3{
+  margin:0 0 12px;color:var(--muted);
+  font-size:10px;letter-spacing:1px;
+}
+.equation{
+  font:14px "DM Mono",monospace;color:var(--cyan);
+  line-height:1.8;overflow-wrap:anywhere;
+}
+.explain{
+  margin-top:18px;padding:20px;
+  border-left:3px solid var(--orange);
+  background:#171a1d;border-radius:0 10px 10px 0;
+}
+.explain h3{font-size:12px;margin:0 0 10px}
+.explain p{font-size:12px;color:#a8b6c4;line-height:1.8;margin:0}
+footer{
+  border-top:1px solid var(--line);
+  margin-top:40px;padding-top:22px;
+  display:flex;justify-content:space-between;gap:15px;
+  color:#66788a;font-size:10px;letter-spacing:1px;
+}
+footer strong{color:var(--orange)}
+@media(max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .hero{align-items:start;flex-direction:column}
+}
+@media(max-width:600px){
+  main{padding:25px 4%}
+  header{padding:14px 4%}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .tank-stage{gap:15px;min-height:300px}
+  .tank{width:135px;height:235px}
+  .side-stat strong{font-size:16px}
+  .formula-grid{grid-template-columns:1fr}
+  footer{flex-direction:column}
+  .header-right{font-size:9px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">F</div>
+    <div class="brand-name">FUEL<span>CAP</span> X</div>
+  </div>
+  <div class="header-right">
+    <span class="status-dot"></span>
+    LIVE SIMULATION
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Engineering Mathematics / Interactive Lab</div>
+      <h1>FUEL FLOW <span>SYSTEM</span></h1>
+      <div class="subtitle">
+        A mathematical simulation of industrial fuel storage,
+        transfer rates and tank capacity using integral calculus.
+      </div>
+    </div>
+    <div class="unit-tag">U23MA102 / UNIT 04</div>
+  </section>
+
+  <div class="grid">
+
+    <section class="panel">
+      <div class="panel-title">
+        <h2>01 / Storage tank</h2>
+        <span class="small-label" id="tankStatus">SYSTEM READY</span>
+      </div>
+
+      <div class="tank-stage">
+        <div class="tank-wrap">
+          <div class="tank">
+            <div class="fuel" id="fuelFill"></div>
+            <div class="tank-markings">
+              <div class="mark">100%</div>
+              <div class="mark">75%</div>
+              <div class="mark">50%</div>
+              <div class="mark">25%</div>
+              <div class="mark">0%</div>
+            </div>
+            <div class="tank-reading">
+              <strong id="tankPercent">65%</strong>
+              <span>FUEL LEVEL</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tank-side">
+          <div class="side-stat">
+            <small>CAPACITY</small>
+            <strong id="capacitySide">10,000 L</strong>
+          </div>
+          <div class="side-stat">
+            <small>AVAILABLE</small>
+            <strong class="orange" id="availableSide">6,500 L</strong>
+          </div>
+          <div class="side-stat">
+            <small>FREE SPACE</small>
+            <strong class="cyan" id="freeSide">3,500 L</strong>
+          </div>
+          <div class="flow-indicator">
+            <span class="arrow">↓</span> FUEL TRANSFER
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <small>FUEL VOLUME</small>
+          <strong id="volumeMetric">6,500</strong>
+          <span class="unit">L</span>
+        </div>
+        <div class="metric">
+          <small>NET FLOW</small>
+          <strong id="netMetric">+30</strong>
+          <span class="unit">L/min</span>
+        </div>
+        <div class="metric">
+          <small>ELAPSED TIME</small>
+          <strong id="timeMetric">0.0</strong>
+          <span class="unit">min</span>
+        </div>
+        <div class="metric">
+          <small>TRANSFERRED</small>
+          <strong id="transferMetric">0</strong>
+          <span class="unit">L</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <h2>02 / Flow controls</h2>
+        <span class="small-label">ADJUST PARAMETERS</span>
+      </div>
+
+      <div class="controls">
+        <div class="control">
+          <label>Tank capacity <output id="capacityValue">10,000 L</output></label>
+          <input type="range" id="capacity" min="2000" max="20000" step="1000" value="10000">
+          <div class="range-scale"><span>2,000 L</span><span>20,000 L</span></div>
+        </div>
+
+        <div class="control">
+          <label>Initial fuel level <output id="initialValue">65%</output></label>
+          <input type="range" id="initial" min="0" max="100" step="1" value="65">
+          <div class="range-scale"><span>Empty</span><span>Full</span></div>
+        </div>
+
+        <div class="control">
+          <label>Inflow rate <output id="inflowValue">80 L/min</output></label>
+          <input type="range" id="inflow" min="0" max="200" step="5" value="80">
+          <div class="range-scale"><span>0 L/min</span><span>200 L/min</span></div>
+        </div>
+
+        <div class="control">
+          <label>Outflow rate <output id="outflowValue">50 L/min</output></label>
+          <input type="range" id="outflow" min="0" max="200" step="5" value="50">
+          <div class="range-scale"><span>0 L/min</span><span>200 L/min</span></div>
+        </div>
+
+        <div class="control">
+          <label>Simulation speed <output id="speedValue">1×</output></label>
+          <input type="range" id="simSpeed" min="1" max="10" step="1" value="1">
+          <div class="range-scale"><span>1×</span><span>10×</span></div>
+        </div>
+
+        <div class="button-row">
+          <button class="primary" id="startBtn">▶ START</button>
+          <button id="pauseBtn">Ⅱ PAUSE</button>
+          <button class="danger" id="resetBtn">↺ RESET</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel graph-panel">
+    <div class="panel-title">
+      <h2>03 / Fuel volume analytics</h2>
+      <span class="small-label">VOLUME VS TIME</span>
+    </div>
+    <canvas id="graph" width="1100" height="300"></canvas>
+    <div class="legend">
+      <span><i style="background:#ff8a32"></i>Fuel volume</span>
+      <span><i style="background:#45d9e8"></i>Tank capacity</span>
+    </div>
+  </section>
+
+  <section class="panel graph-panel">
+    <div class="panel-title">
+      <h2>04 / Integral calculus engine</h2>
+      <span class="small-label">MATHEMATICAL MODEL</span>
+    </div>
+
+    <div class="formula-grid">
+      <div class="formula">
+        <h3>NET FLOW RATE</h3>
+        <div class="equation" id="netFormula">
+          Qnet = 80 − 50 = 30 L/min
+        </div>
+      </div>
+      <div class="formula">
+        <h3>FUEL VOLUME FUNCTION</h3>
+        <div class="equation">
+          V(t) = V₀ + ∫ Qnet dt
+        </div>
+      </div>
+      <div class="formula">
+        <h3>ACCUMULATED FUEL</h3>
+        <div class="equation" id="integralFormula">
+          ΔV = 30 × 0 = 0 L
+        </div>
+      </div>
+      <div class="formula">
+        <h3>CURRENT SYSTEM EQUATION</h3>
+        <div class="equation" id="currentFormula">
+          V(t) = 6500 + 30t
+        </div>
+      </div>
+    </div>
+
+    <div class="explain">
+      <h3>WHY INTEGRAL CALCULUS?</h3>
+      <p>
+        Fuel flow is measured as a rate in litres per minute.
+        Integration adds up the change in fuel volume over time.
+        The difference between the inflow and outflow rates
+        determines whether the tank fills or empties.
+        The simulation also accounts for the tank's maximum
+        capacity and minimum volume of zero.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <div>FUELCAP X <strong>· OCTANE DEMONS</strong></div>
+    <div>U23MA102 · INTEGRAL CALCULUS</div>
+    <div>EDUCATIONAL SIMULATION · 2026</div>
+  </footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const controls = {
+  capacity: $("capacity"),
+  initial: $("initial"),
+  inflow: $("inflow"),
+  outflow: $("outflow"),
+  speed: $("simSpeed")
+};
+
+let capacity = 10000;
+let initialVolume = 6500;
+let volume = 6500;
+let elapsed = 0;
+let running = false;
+let lastFrame = 0;
+let accumulator = 0;
+let history = [{t:0,v:6500}];
+let animationId = null;
+
+const STEP = 0.1; // simulated minutes per calculation step
+
+function format(n) {
+  return Math.round(n).toLocaleString("en-IN");
+}
+
+function values() {
+  return {
+    capacity: Number(controls.capacity.value),
+    initial: Number(controls.initial.value),
+    inflow: Number(controls.inflow.value),
+    outflow: Number(controls.outflow.value),
+    speed: Number(controls.speed.value)
+  };
+}
+
+function netFlow() {
+  const p = values();
+  return p.inflow - p.outflow;
+}
+
+function updateLabels() {
+  const p = values();
+  $("capacityValue").textContent = format(p.capacity) + " L";
+  $("initialValue").textContent = p.initial + "%";
+  $("inflowValue").textContent = p.inflow + " L/min";
+  $("outflowValue").textContent = p.outflow + " L/min";
+  $("speedValue").textContent = p.speed + "×";
+}
+
+function updateDisplay() {
+  const p = values();
+  const percent = capacity ? volume / capacity * 100 : 0;
+  const free = Math.max(0, capacity-volume);
+  const net = netFlow();
+  const transferred = volume-initialVolume;
+
+  $("fuelFill").style.height = percent + "%";
+  $("tankPercent").textContent = percent.toFixed(1) + "%";
+
+  $("capacitySide").textContent = format(capacity) + " L";
+  $("availableSide").textContent = format(volume) + " L";
+  $("freeSide").textContent = format(free) + " L";
+
+  $("volumeMetric").textContent = format(volume);
+  $("netMetric").textContent = (net > 0 ? "+" : "") + net.toFixed(0);
+  $("timeMetric").textContent = elapsed.toFixed(1);
+  $("transferMetric").textContent =
+    (transferred > 0 ? "+" : "") + format(transferred);
+
+  $("netFormula").textContent =
+    `Qnet = ${p.inflow} − ${p.outflow} = ${net} L/min`;
+
+  $("integralFormula").textContent =
+    `ΔV = ${net} × ${elapsed.toFixed(1)} = ${format(net*elapsed)} L`;
+
+  const sign = net >= 0 ? "+" : "−";
+  $("currentFormula").textContent =
+    `V(t) = ${format(initialVolume)} ${sign} ${format(Math.abs(net))}t`;
+
+  if (volume >= capacity-0.001) {
+    $("tankStatus").textContent = "CAPACITY REACHED";
+  } else if (volume <= 0.001) {
+    $("tankStatus").textContent = "TANK EMPTY";
+  } else {
+    $("tankStatus").textContent = running ? "SIMULATION ACTIVE" : "SYSTEM READY";
+  }
+
+  drawGraph();
+}
+
+function calculateStep(dt) {
+  const p = values();
+  const rate = p.inflow - p.outflow;
+
+  // Numerical integration using the trapezoidal rule.
+  // The rates are constant during each step, so this
+  // produces the exact unconstrained volume change.
+  const previousRate = rate;
+  const nextRate = rate;
+  const change = (previousRate + nextRate) / 2 * dt;
+
+  const oldVolume = volume;
+  volume = Math.max(0, Math.min(capacity, volume + change));
+
+  elapsed += dt;
+
+  // Record the actual change, including tank boundaries.
+  history.push({t:elapsed,v:volume});
+
+  // Keep chart history manageable.
+  if (history.length > 1200) history.shift();
+}
+
+function tick(timestamp) {
+  if (!running) return;
+
+  if (!lastFrame) lastFrame = timestamp;
+  const realDelta = Math.min((timestamp-lastFrame)/1000, 0.1);
+  lastFrame = timestamp;
+
+  accumulator += realDelta * values().speed;
+
+  // 1 simulated second = 1 simulated minute at 1×.
+  while (accumulator >= STEP && running) {
+    calculateStep(STEP);
+    accumulator -= STEP;
+
+    if (volume >= capacity || volume <= 0) {
+      running = false;
+      $("tankStatus").textContent =
+        volume >= capacity ? "CAPACITY REACHED" : "TANK EMPTY";
+      break;
+    }
+  }
+
+  updateDisplay();
+
+  if (running) animationId = requestAnimationFrame(tick);
+  else setButtons();
+}
+
+function setButtons() {
+  $("startBtn").disabled = running;
+  $("pauseBtn").disabled = !running;
+}
+
+function start() {
+  if (running || volume >= capacity || volume <= 0) return;
+  running = true;
+  lastFrame = 0;
+  setButtons();
+  $("tankStatus").textContent = "SIMULATION ACTIVE";
+  animationId = requestAnimationFrame(tick);
+}
+
+function pause() {
+  running = false;
+  if (animationId) cancelAnimationFrame(animationId);
+  setButtons();
+  updateDisplay();
+}
+
+function reset() {
+  pause();
+  const p = values();
+  capacity = p.capacity;
+  initialVolume = capacity * p.initial / 100;
+  volume = initialVolume;
+  elapsed = 0;
+  accumulator = 0;
+  history = [{t:0,v:volume}];
+  updateDisplay();
+}
+
+function drawGraph() {
+  const canvas = $("graph");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = "#0a111a";
+  ctx.fillRect(0,0,w,h);
+
+  const left = 65, right = 30, top = 25, bottom = 42;
+  const gw = w-left-right, gh = h-top-bottom;
+
+  ctx.font = "12px monospace";
+  ctx.lineWidth = 1;
+
+  for (let i=0;i<=4;i++) {
+    const y = top + gh*i/4;
+    ctx.strokeStyle = "#263544";
+    ctx.beginPath();
+    ctx.moveTo(left,y);
+    ctx.lineTo(w-right,y);
+    ctx.stroke();
+
+    const val = capacity * (1-i/4);
+    ctx.fillStyle = "#8799aa";
+    ctx.textAlign = "right";
+    ctx.fillText(format(val),left-10,y+4);
+  }
+
+  const maxTime = Math.max(10,elapsed,history[history.length-1].t);
+  for (let i=0;i<=5;i++) {
+    const x = left + gw*i/5;
+    ctx.strokeStyle = "#1d2b39";
+    ctx.beginPath();
+    ctx.moveTo(x,top);
+    ctx.lineTo(x,h-bottom);
+    ctx.stroke();
+
+    ctx.fillStyle = "#8799aa";
+    ctx.textAlign = "center";
+    ctx.fillText((maxTime*i/5).toFixed(1),x,h-17);
+  }
+
+  // Capacity reference line.
+  ctx.strokeStyle = "#45d9e8";
+  ctx.setLineDash([7,6]);
+  ctx.beginPath();
+  ctx.moveTo(left,top);
+  ctx.lineTo(w-right,top);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (history.length) {
+    ctx.beginPath();
+    history.forEach((point,i)=>{
+      const x = left + (point.t/maxTime)*gw;
+      const y = top + gh*(1-point.v/capacity);
+      if (i===0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    });
+
+    ctx.strokeStyle = "#ff8a32";
+    ctx.lineWidth = 4;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    const last = history[history.length-1];
+    const lx = left + (last.t/maxTime)*gw;
+    const ly = top + gh*(1-last.v/capacity);
+    ctx.fillStyle = "#ffb36f";
+    ctx.beginPath();
+    ctx.arc(lx,ly,6,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#a9b9c8";
+  ctx.textAlign = "center";
+  ctx.font = "12px monospace";
+  ctx.fillText("TIME (MINUTES)",left+gw/2,h-2);
+
+  ctx.save();
+  ctx.translate(17,top+gh/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText("FUEL VOLUME (L)",0,0);
+  ctx.restore();
+}
+
+// Controls update immediately while stopped.
+// While running, flow rates can be changed live.
+Object.values(controls).forEach(control=>{
+  control.addEventListener("input",()=>{
+    updateLabels();
+
+    if (!running && elapsed === 0) {
+      if (control === controls.capacity || control === controls.initial) {
+        reset();
+        return;
+      }
+    }
+
+    if (!running && control === controls.capacity) {
+      capacity = values().capacity;
+      volume = Math.min(volume,capacity);
+      history = [{t:elapsed,v:volume}];
+    }
+
+    updateDisplay();
+  });
+});
+
+$("startBtn").addEventListener("click",start);
+$("pauseBtn").addEventListener("click",pause);
+$("resetBtn").addEventListener("click",reset);
+
+updateLabels();
+reset();
+setButtons();
+</script>
+</body>
+</html>
